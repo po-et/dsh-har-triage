@@ -27,7 +27,7 @@ async function dispatchProfile(installation, workspace) {
     const execute = async args => {
       const callId = `har-profile-${args.outputDir}`;
       const signal = new AbortController().signal;
-      if (version === '0.2.2-alpha.2') {
+      if (['0.2.2-alpha.2', '0.2.2-rc.5'].includes(version)) {
         // 0.2.2 delegates raw call batches to the configured tool executor.
         const batch = await ctx.tools.execute({ calls: [{ id: callId, name: 'har_triage', arguments: JSON.stringify(args) }], signal });
         assert.equal(batch.results.length, 1);
@@ -63,7 +63,7 @@ async function main() {
   const installation = resolve(requested);
   const hostManifest = JSON.parse(await readFile(join(installation, 'package.json'), 'utf8'));
   assert.equal(hostManifest.name, '@deepseek-ai/dsh');
-  assert.ok(['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-alpha.2'].includes(hostManifest.version), 'use a supported host version');
+  assert.ok(['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-alpha.2', '0.2.2-rc.5'].includes(hostManifest.version), 'use a tested host version');
   const directory = await mkdtemp(join(tmpdir(), 'har-triage-profile-'));
   const workspace = join(directory, 'workspace');
   const home = join(directory, 'dsh-home');
@@ -74,9 +74,13 @@ async function main() {
   await writeFile(join(directory, 'outside.har'), syntheticHar());
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, DSH_HOME: home,
     DSH_AGENTS_HOME: join(directory, 'agents'), DSH_TELEMETRY_DISABLED: '1', DSH_PERMISSION_MODE: 'workspace-write' };
-  const [{ filename }] = JSON.parse(run('npm', ['pack', '--pack-destination', directory, '--json'], { cwd: project }));
+  let tarball = process.argv[3] ? resolve(process.argv[3]) : undefined;
+  if (!tarball) {
+    const [{ filename }] = JSON.parse(run('npm', ['pack', '--ignore-scripts', '--pack-destination', directory, '--json'], { cwd: project }));
+    tarball = join(directory, filename);
+  }
   const cli = join(installation, 'lib/bin.js');
-  run(process.execPath, [cli, 'plugin', '--profile', 'har-smoke', 'add', join(directory, filename)], { cwd: workspace, env });
+  run(process.execPath, [cli, 'plugin', '--profile', 'har-smoke', 'add', tarball], { cwd: workspace, env });
   const installedManifest = JSON.parse(await readFile(join(profile, 'node_modules/dsh-har-triage/package.json'), 'utf8'));
   const expectedVersion = JSON.parse(await readFile(join(project, 'package.json'), 'utf8')).version;
   assert.equal(installedManifest.version, expectedVersion);

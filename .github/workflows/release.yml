@@ -37,7 +37,7 @@ jobs:
       - run: npm install --global pnpm@11.7.0 --ignore-scripts --no-audit --no-fund
       - name: Verify packed bundle in real profiles
         run: |
-          for version in 0.2.1-rc.2 0.2.1-rc.3 0.2.1-rc.4 0.2.2-alpha.2; do
+          for version in 0.2.1-rc.4 0.2.2-alpha.2 0.2.2-rc.5; do
             npm install --prefix "$RUNNER_TEMP/harness-$version" --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$version"
             npm run smoke:profile -- "$RUNNER_TEMP/harness-$version/node_modules/@deepseek-ai/dsh"
           done
